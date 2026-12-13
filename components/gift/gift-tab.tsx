@@ -4,16 +4,16 @@ import { Gift as GiftIcon, Loader2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { GIFTS, RECIPIENTS, type Gift } from '@/lib/gifts'
 import { EMPTY_ANSWERS, recommendGifts, type QuizAnswers } from '@/lib/recommend'
-
-type RecommendOptions = NonNullable<Parameters<typeof recommendGifts>[1]>
-type GiftsResponse = { source: 'gemini' | 'base'; notice?: string; items: { id: string; reason?: string }[] }
 import { STORAGE_KEYS, useLocalStorage, type HistoryEntry } from '@/lib/storage'
 import { useToast } from '../toast'
 import { GiftCard } from './gift-card'
 import { PostcardModal } from './postcard-modal'
 import { QuizForm } from './quiz-form'
 
-export function GiftTab({ isPro }: { isPro: boolean }) {
+type RecommendOptions = NonNullable<Parameters<typeof recommendGifts>[1]>
+type GiftsResponse = { source: 'gemini' | 'base'; notice?: string; items: { id: string; reason?: string }[] }
+
+export function GiftTab() {
   const toast = useToast()
   const [answers, setAnswers] = useState<QuizAnswers>(EMPTY_ANSWERS)
   const [results, setResults] = useState<Gift[]>([])
@@ -26,7 +26,7 @@ export function GiftTab({ isPro }: { isPro: boolean }) {
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [source, setSource] = useState('')
 
-  const antiRepeatIds = isPro && antiRepeat ? history.map((h) => h.giftId) : []
+  const antiRepeatIds = antiRepeat ? history.map((h) => h.giftId) : []
 
   const showResults = (gifts: Gift[]) => {
     setResults(gifts)
@@ -44,10 +44,16 @@ export function GiftTab({ isPro }: { isPro: boolean }) {
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as GiftsResponse
-      const gifts = data.items.map((item) => GIFTS.find((g) => g.id === item.id)).filter((g): g is Gift => Boolean(g))
+      const gifts = data.items
+        .map((item) => GIFTS.find((g) => g.id === item.id))
+        .filter((g): g is Gift => Boolean(g))
       if (gifts.length === 0) throw new Error('empty')
       setReasons(Object.fromEntries(data.items.filter((i) => i.reason).map((i) => [i.id, i.reason as string])))
-      setSource(data.source === 'gemini' ? 'ИИ-подбор (Gemini) на основе проверенной базы' : data.notice ?? 'Идеи из проверенной базы')
+      setSource(
+        data.source === 'gemini'
+          ? 'ИИ-подбор (Gemini) на основе проверенной базы'
+          : data.notice ?? 'Идеи из проверенной базы',
+      )
       showResults(gifts)
     } catch {
       setReasons({})
@@ -86,7 +92,7 @@ export function GiftTab({ isPro }: { isPro: boolean }) {
       },
       ...prev,
     ])
-    toast(isPro ? 'Добавлено в историю подарков' : 'Сохранено. История доступна в PRO')
+    toast('Добавлено в историю подарков')
   }
 
   return (
@@ -116,7 +122,9 @@ export function GiftTab({ isPro }: { isPro: boolean }) {
       </div>
 
       <section ref={resultsRef} aria-label="Идеи подарков" aria-busy={loading} className="scroll-mt-28">
-        <p aria-live="polite" className="sr-only">{loading ? 'Подбираем идеи…' : ''}</p>
+        <p aria-live="polite" className="sr-only">
+          {loading ? 'Подбираем идеи…' : ''}
+        </p>
         {loading && results.length === 0 ? (
           <div className="flex items-center justify-center gap-3 rounded-3xl border border-dashed border-border px-6 py-14 text-muted-foreground">
             <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />

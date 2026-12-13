@@ -2,8 +2,7 @@
 
 import { useEffect } from 'react'
 import { ChevronDown, FileText, UserRound, X } from 'lucide-react'
-import { OFFER_SECTIONS, OFFER_UPDATED, PLANS, SELLER } from '@/lib/legal'
-import { formatPrice } from '@/lib/gifts'
+import { OFFER_SECTIONS, OFFER_UPDATED, SELLER } from '@/lib/legal'
 
 export type LegalDocType = 'requisites' | 'offer' | 'both' | null
 
@@ -45,7 +44,7 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
     docType === 'requisites'
       ? 'Реквизиты самозанятого'
       : docType === 'offer'
-        ? 'Публичная оферта и условия PRO'
+        ? 'Условия использования'
         : 'Реквизиты и условия'
 
   return (
@@ -90,7 +89,7 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
                 ))}
               </dl>
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Чеки формируются в приложении «Мой налог». НДС не облагается.
+                Сервис предоставляется бесплатно.
               </p>
             </section>
           )}
@@ -100,21 +99,10 @@ export function LegalModal({ docType, onClose }: LegalModalProps) {
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="flex items-center gap-2 font-serif text-xl">
                   <FileText className="size-5 text-primary" aria-hidden="true" />
-                  Публичная оферта и условия подписки PRO
+                  Условия использования
                 </h3>
                 <span className="text-xs text-muted-foreground">{`Редакция от ${OFFER_UPDATED}`}</span>
               </div>
-
-              <ul className="mb-4 grid gap-2 sm:grid-cols-2">
-                {PLANS.map((plan) => (
-                  <li key={plan.id} className="rounded-2xl bg-accent px-4 py-3 text-sm">
-                    <span className="font-medium">{plan.title}</span>
-                    <span className="block font-serif text-lg italic text-primary">
-                      {`${formatPrice(plan.price)} · ${plan.period}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
 
               <div className="flex flex-col divide-y divide-border/70">
                 {OFFER_SECTIONS.map((section) => (
