@@ -16,8 +16,12 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: 'ДариУмно — умный помощник по подаркам и поводам',
   description:
-    'Подберите 5 точных идей подарка за минуту, ведите календарь поводов и получайте напоминания в Telegram или на email.',
+    'Подберите 5 точных идей подарка за минуту, ведите календарь поводов и получайте напоминания в Telegram или на email. YMReferral',
   generator: 'v0.app',
+  other: {
+    'perfluence-verification': '9a984a3fe11e',
+    'mitgo-verification': 'a2dbdf37-1d12-4dde-a743-703cd9cd9730',
+  },
 }
 
 export const viewport: Viewport = {
