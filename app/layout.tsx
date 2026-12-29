@@ -21,6 +21,7 @@ export const metadata: Metadata = {
   other: {
     'perfluence-verification': '9a984a3fe11e',
     'mitgo-verification': 'a2dbdf37-1d12-4dde-a743-703cd9cd9730',
+    'takprodam-verification': '88cf06c5-698a-4e1d-a436-08f914cf6948',
   },
 }
 
