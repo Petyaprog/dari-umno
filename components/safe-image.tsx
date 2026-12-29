@@ -13,7 +13,9 @@ type SafeImageProps = {
 }
 
 export function SafeImage({ image, fallback, alt, className }: SafeImageProps) {
-  const sources = [unsplash(image), unsplash(fallback), unsplash(GIFT_FALLBACK_IMAGE)]
+  const imageSource = (value: string) =>
+    /^https?:\/\//i.test(value) || (value.startsWith('/') && !value.startsWith('//')) ? value : unsplash(value)
+  const sources = [imageSource(image), imageSource(fallback), unsplash(GIFT_FALLBACK_IMAGE)]
   const [index, setIndex] = useState(0)
 
   if (index >= sources.length) {

@@ -89,6 +89,7 @@ export type Gift = {
   title: string
   description: string
   price: number
+  priceAvailable?: boolean
   recipients: RecipientId[]
   ages: AgeId[]
   interests: InterestId[]
@@ -99,6 +100,9 @@ export type Gift = {
   fallback: string
   keywords: string[]
   tags?: string[]
+  categories?: string[]
+  autoTags?: string[]
+  url?: string
   query: string
 }
 

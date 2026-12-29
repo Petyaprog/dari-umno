@@ -1,17 +1,15 @@
 'use client'
 
-import { Gift as GiftIcon, Loader2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Gift as GiftIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { GIFTS, RECIPIENTS, type Gift } from '@/lib/gifts'
-import { EMPTY_ANSWERS, recommendGifts, type QuizAnswers } from '@/lib/recommend'
+import { loadGiftCatalog, matchGifts } from '@/lib/matchGifts'
+import { EMPTY_ANSWERS, type QuizAnswers, type RecommendOptions } from '@/lib/recommend'
 import { STORAGE_KEYS, useLocalStorage, type HistoryEntry } from '@/lib/storage'
 import { useToast } from '../toast'
 import { GiftCard } from './gift-card'
 import { PostcardModal } from './postcard-modal'
 import { QuizForm } from './quiz-form'
-
-type RecommendOptions = NonNullable<Parameters<typeof recommendGifts>[1]>
-type GiftsResponse = { source: 'gemini' | 'base'; notice?: string; items: { id: string; reason?: string }[] }
 
 export function GiftTab() {
   const toast = useToast()
@@ -22,61 +20,56 @@ export function GiftTab() {
   const [history, setHistory] = useLocalStorage<HistoryEntry[]>(STORAGE_KEYS.history, [])
   const [antiRepeat] = useLocalStorage<boolean>(STORAGE_KEYS.antiRepeat, true)
   const resultsRef = useRef<HTMLDivElement>(null)
-  const [loading, setLoading] = useState(false)
+  const [catalog, setCatalog] = useState<Gift[]>(GIFTS)
+  const [catalogNotice, setCatalogNotice] = useState('')
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [source, setSource] = useState('')
 
   const antiRepeatIds = antiRepeat ? history.map((h) => h.giftId) : []
+
+  useEffect(() => {
+    let active = true
+    loadGiftCatalog()
+      .then((loaded) => {
+        if (active) setCatalog(loaded)
+      })
+      .catch(() => {
+        if (active) setCatalogNotice('JSON-каталог недоступен — используется встроенный каталог.')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const showResults = (gifts: Gift[]) => {
     setResults(gifts)
     requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  const fetchGifts = async (options: RecommendOptions) => {
-    if (loading) return
-    setLoading(true)
-    try {
-      const res = await fetch('/api/gifts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers, ...options }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as GiftsResponse
-      const gifts = data.items
-        .map((item) => GIFTS.find((g) => g.id === item.id))
-        .filter((g): g is Gift => Boolean(g))
-      if (gifts.length === 0) throw new Error('empty')
-      setReasons(Object.fromEntries(data.items.filter((i) => i.reason).map((i) => [i.id, i.reason as string])))
-      setSource(
-        data.source === 'gemini'
-          ? 'ИИ-подбор (Gemini) на основе проверенной базы'
-          : data.notice ?? 'Идеи из проверенной базы',
-      )
-      showResults(gifts)
-    } catch {
-      setReasons({})
-      setSource('Сервер недоступен — идеи подобраны локально из проверенной базы')
-      showResults(recommendGifts(answers, options))
-    } finally {
-      setLoading(false)
-    }
+  const recommend = (options: RecommendOptions) => {
+    const result = matchGifts(catalog, answers, options)
+    setReasons(Object.fromEntries(result.items.map(({ gift, reason }) => [gift.id, reason])))
+    setSource(
+      [catalogNotice, result.notice ?? `Локальный подбор из каталога (${catalog.length} идей).`]
+        .filter(Boolean)
+        .join(' '),
+    )
+    showResults(result.items.map(({ gift }) => gift))
   }
 
   const handleSubmit = () => {
-    fetchGifts({ stopList, antiRepeatIds })
+    recommend({ stopList, antiRepeatIds })
   }
 
   const handleAnotherWay = () => {
     const rejected = results.map((g) => g.id)
     const nextStopList = Array.from(new Set([...stopList, ...rejected]))
-    const available = GIFTS.length - nextStopList.length - antiRepeatIds.length
+    const available = catalog.length - nextStopList.length - antiRepeatIds.length
     const finalStopList = available < 5 ? rejected : nextStopList
     setStopList(finalStopList)
     if (available < 5) toast('Идеи закончились — стоп-лист обновлён')
     const avoidInterests = Array.from(new Set(results.flatMap((g) => g.interests)))
-    fetchGifts({ stopList: finalStopList, antiRepeatIds, avoidInterests })
+    recommend({ stopList: finalStopList, antiRepeatIds, avoidInterests })
   }
 
   const addToHistory = (gift: Gift) => {
@@ -104,7 +97,7 @@ export function GiftTab() {
             Подарок, который <em className="text-primary">точно</em> попадёт в сердце
           </h1>
           <p className="max-w-md text-pretty leading-relaxed text-muted-foreground">
-            {`Ответьте на пару вопросов — и мы соберём 5 идей из базы в ${GIFTS.length} проверенных подарков с ценами и ссылками на маркетплейсы.`}
+            {`Ответьте на пару вопросов — и мы подберём 5 идей из локального каталога в ${catalog.length} подарков.`}
           </p>
         </div>
         <QuizForm
@@ -121,17 +114,9 @@ export function GiftTab() {
         />
       </div>
 
-      <section ref={resultsRef} aria-label="Идеи подарков" aria-busy={loading} className="scroll-mt-28">
-        <p aria-live="polite" className="sr-only">
-          {loading ? 'Подбираем идеи…' : ''}
-        </p>
-        {loading && results.length === 0 ? (
-          <div className="flex items-center justify-center gap-3 rounded-3xl border border-dashed border-border px-6 py-14 text-muted-foreground">
-            <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
-            Подбираем идеи…
-          </div>
-        ) : results.length > 0 ? (
-          <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+      <section ref={resultsRef} aria-label="Идеи подарков" className="scroll-mt-28">
+        {results.length > 0 ? (
+          <div>
             <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-serif text-3xl italic">Ваши 5 идей</h2>
               {source && <p className="text-sm text-muted-foreground">{source}</p>}

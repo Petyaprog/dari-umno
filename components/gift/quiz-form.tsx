@@ -46,6 +46,18 @@ export function QuizForm({
         selected={answers.recipient ? [answers.recipient] : []}
         onToggle={(id) => toggleSingle('recipient', id)}
       />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="occasion" className="text-sm font-semibold">
+          Повод
+        </label>
+        <input
+          id="occasion"
+          value={answers.occasion}
+          onChange={(e) => set('occasion', e.target.value)}
+          placeholder="Например: день рождения, свадьба, 8 Марта"
+          className="rounded-2xl border border-input bg-background px-4 py-3 text-sm focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/20 focus-visible:outline-none"
+        />
+      </div>
       <div className="grid gap-7 lg:grid-cols-2">
         <ChipGroup
           label="Возраст"

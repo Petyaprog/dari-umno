@@ -37,7 +37,7 @@ function UnbanalityScale({ value }: { value: number }) {
   )
 }
 
-export function GiftCard({ gift, rank, urgent, onPostcard, onAddToHistory }: GiftCardProps) {
+export function GiftCard({ gift, rank, reason, urgent, onPostcard, onAddToHistory }: GiftCardProps) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60 transition-shadow hover:shadow-lg">
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -64,25 +64,40 @@ export function GiftCard({ gift, rank, urgent, onPostcard, onAddToHistory }: Gif
           <h3 className="text-pretty font-serif text-xl leading-snug">{gift.title}</h3>
           <p className="text-sm leading-relaxed text-muted-foreground">{gift.description}</p>
         </div>
-        <p className="font-serif text-2xl italic text-primary">~ {formatPrice(gift.price)}</p>
+        {reason && <p className="text-xs leading-relaxed text-muted-foreground">{reason}</p>}
+        <p className="font-serif text-2xl italic text-primary">
+          {gift.priceAvailable === false ? 'Цена не указана' : `~ ${formatPrice(gift.price)}`}
+        </p>
         <UnbanalityScale value={gift.unbanality} />
 
         <div className="mt-auto flex flex-col gap-3 pt-1">
-          <div className="grid grid-cols-3 gap-2">
-            {MARKETPLACES.map((market) => (
-              <a
-                key={market.id}
-                href={market.url(gift.query)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1 rounded-full border border-border px-2 py-2 text-xs font-medium transition-colors hover:border-primary hover:bg-accent hover:text-primary"
-              >
-                {market.label}
-                <ExternalLink className="size-3" aria-hidden="true" />
-                <span className="sr-only">{`— искать «${gift.title}» (откроется в новой вкладке)`}</span>
-              </a>
-            ))}
-          </div>
+          {gift.url ? (
+            <a
+              href={gift.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1 rounded-full border border-border px-2 py-2 text-xs font-medium transition-colors hover:border-primary hover:bg-accent hover:text-primary"
+            >
+              Открыть товар
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              {MARKETPLACES.map((market) => (
+                <a
+                  key={market.id}
+                  href={market.url(gift.query)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-border px-2 py-2 text-xs font-medium transition-colors hover:border-primary hover:bg-accent hover:text-primary"
+                >
+                  {market.label}
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                  <span className="sr-only">{`— искать «${gift.title}» (откроется в новой вкладке)`}</span>
+                </a>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={onPostcard} className="h-10 rounded-full">
               <Mail aria-hidden="true" />

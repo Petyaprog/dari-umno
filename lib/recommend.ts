@@ -16,6 +16,7 @@ import {
 
 export type QuizAnswers = {
   recipient: RecipientId | null
+  occasion: string
   age: AgeId | null
   budget: BudgetId | null
   interests: InterestId[]
@@ -26,6 +27,7 @@ export type QuizAnswers = {
 
 export const EMPTY_ANSWERS: QuizAnswers = {
   recipient: null,
+  occasion: '',
   age: null,
   budget: null,
   interests: [],

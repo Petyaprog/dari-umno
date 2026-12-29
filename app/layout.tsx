@@ -12,7 +12,7 @@ const playfair = Playfair_Display({
   style: ['normal', 'italic'],
   variable: '--font-playfair',
 })
-
+  
 export const metadata: Metadata = {
   title: 'ДариУмно — умный помощник по подаркам и поводам',
   description:
